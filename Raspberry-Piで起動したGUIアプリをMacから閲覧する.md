@@ -1,5 +1,3 @@
-# MacbookからSSHでRaspberry Piに接続し、GUIアプリを閲覧する方法
-
 ## 背景
 ROS2のturtlesim_nodeをRaspberry Pi(Ubuntu)にインストールし、`ros2 run turtlesim turtlesim_node`を実行するとFig.1のようなGUIアプリが立ち上がる. しかし、MacbookからSSHでRaspberry Piに接続して`ros2 run`を実行した場合はエラーとなりnodeが起動しない.
 
