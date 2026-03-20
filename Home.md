@@ -1,1 +1,1 @@
-Ros Bridge、WebSocket、gRPCなどについてまとめる
+Ros Bridge、Foxglove Bridge, WebSocket、gRPCなどについてまとめる
