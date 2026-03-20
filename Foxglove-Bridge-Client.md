@@ -69,3 +69,18 @@ sequenceDiagram
 | トピック配信   | JSON テキスト             | Client Advertise → バイナリ Client Message Data     |
 | サービス呼び出し | JSON (`call_service`) | advertiseServices 受信後、バイナリ Service Call Request |
 | メッセージ形式  | テキスト JSON             | テキスト JSON + バイナリ                                |
+
+
+
+## 参考
+
+
+| 内容                                   | URL                                                                                                                    |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| foxglove_bridge の接続方法・セットアップ・パラメータ   | [ROS foxglove_bridge 公式ドキュメント](https://docs.ros.org/en/jazzy/p/foxglove_bridge/index.html)                             |
+| Foxglove から foxglove_bridge に接続する方法  | [Foxglove Docs - ROS Foxglove bridge](https://docs.foxglove.dev/docs/connecting-to-data/ros-foxglove-bridge)           |
+| Foxglove SDK（推奨。foxglove_bridge が使用） | [Foxglove SDK Docs](https://docs.foxglove.dev/sdk) / [foxglove/foxglove-sdk](https://github.com/foxglove/foxglove-sdk) |
+| foxglove_bridge のソース（ROS 2 版）        | [foxglove/foxglove-sdk - ros](https://github.com/foxglove/foxglove-sdk/tree/main/ros)                                  |
+
+
+**注意**: [foxglove/ws-protocol](https://github.com/foxglove/ws-protocol) の spec.md は非推奨（deprecated）となっている。プロトコル仕様の参照には [Foxglove SDK](https://github.com/foxglove/foxglove-sdk) への移行が推奨され、実装の詳細は foxglove-sdk 内の各言語バインディング（Rust, C++, Python）のソースを参照すること。
