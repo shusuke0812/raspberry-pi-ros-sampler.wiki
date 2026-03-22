@@ -57,6 +57,83 @@ sequenceDiagram
     WebSocketClient->>Repository: onMessage(.success(message))
     Repository->>Screen: onMessage(.success(HelloTopicResponse))
 ```
+### Call Service
+
+WebSocketで接続し、ROS2レイヤーにサービス（/spawn）をリクエストして結果を受信するまでの流れ
+
+```bash
+ros2 service call /spawn turtlesim/srv/Spawn "{x: 2, y: 2, theta: 0.2, name: 'turtle2'}"
+```
+
+[Spawn: Request/Response](https://docs.ros2.org/foxy/api/turtlesim/srv/Spawn.html)
+
+```mermaid
+sequenceDiagram
+    participant Screen as Screen
+    participant ViewModel as ViewModel
+    participant Repository as Repository
+    participant WebSocketClient as WebSocketClient
+    participant Bridge as Foxglove Bridge
+    participant ROS as ROS
+
+    Note over Screen,ROS: Phase 1: Bridge への接続
+
+    Screen->>ViewModel: connect (Foxglove 選択, IP 入力, Connect タップ)
+    ViewModel->>Repository: connect(ipAddress, connectionMode: .foxgloveBridge)
+    Repository->>WebSocketClient: connect(ipAddress)
+    WebSocketClient->>Bridge: WebSocket 接続 (Sec-WebSocket-Protocol)
+    Bridge-->>WebSocketClient: 接続確立
+
+    Note over ROS: Phase 2: 初期メッセージ受信
+
+    Bridge->>WebSocketClient: serverInfo (JSON) 【FoxgloveJsonMessageParser, FoxgloveServerInfo】
+    WebSocketClient->>WebSocketClient: capabilities 確認, serverInfo 保持
+
+    Bridge->>WebSocketClient: advertise (channels: /hello, /spawn 等, channelId 付き) 【FoxgloveAdvertise】
+    WebSocketClient->>WebSocketClient: topicToChannelIdMap, channelIdToTopicMap 保持
+
+    Bridge->>WebSocketClient: advertiseServices (services: /spawn, /reset 等, serviceId 付き) 【FoxgloveAdvertiseServices】
+    WebSocketClient->>WebSocketClient: serviceNameToIdMap, serviceIdToNameMap, serviceNameToRequestEncodingMap 保持
+    WebSocketClient-->>ViewModel: connectionState: connected
+
+    Note over Screen,ROS: Phase 3: サービスコール リクエスト送信
+
+    Screen->>ViewModel: spawnTurtle
+    ViewModel->>Repository: spawnTurtle(x:y:theta:onMessage:)
+    Repository->>Repository: TurtlesimServiceArgs 生成 【x,y,theta,name】
+    Repository->>Repository: RosCallService 生成 【/spawn, TurtlesimServiceArgs, TurtlesimServiceResponse】
+    Repository->>WebSocketClient: callService(service:onMessage:)
+
+    WebSocketClient->>WebSocketClient: serverInfo.supportsServices 確認
+    WebSocketClient->>WebSocketClient: serviceId 取得 【serviceNameToIdMap["/spawn"]】
+    WebSocketClient->>WebSocketClient: requestEncoding 取得 【serviceNameToRequestEncodingMap["/spawn"]】 既定 "cdr"
+    WebSocketClient->>WebSocketClient: payloadData = arg.encodeCdr() 【CdrEncoder.encodeSpawnRequest】
+    WebSocketClient->>WebSocketClient: callId 採番, callIdToHandler 登録
+    WebSocketClient->>WebSocketClient: encodeServiceCallRequest 【FoxgloveBinaryMessageEncoder】
+    Note right of WebSocketClient: opcode 0x02, serviceId, callId, encoding "cdr", payload
+    WebSocketClient->>Bridge: バイナリ Service Call Request 送信
+
+    Note over Bridge,ROS: Phase 4: Bridge と ROS 間の処理
+
+    Bridge->>Bridge: Service Call Request パース
+    Bridge->>ROS: /spawn サービス呼び出し
+    ROS->>ROS: タートル生成 (turtle2)
+    ROS->>Bridge: Spawn_Response (name: "turtle2")
+    Bridge->>Bridge: CDR エンコード
+    Bridge->>WebSocketClient: Service Call Response バイナリ送信 (opcode 0x03)
+
+    Note over Screen,ROS: Phase 5: レスポンス受信とデコード
+
+    WebSocketClient->>WebSocketClient: receive() で .data 受信, parseServerMessage 【FoxgloveBinaryMessageParser】
+    WebSocketClient->>WebSocketClient: opcode 0x03 判定 → .serviceCallResponse(serviceId, callId, encoding, payload)
+    WebSocketClient->>WebSocketClient: callIdToHandler[callId] 取得, handler(.success((payload, serviceName, encoding)))
+    WebSocketClient->>WebSocketClient: decodeServiceResponse 【TurtlesimServiceResponse.decodeFromCdr】
+    WebSocketClient->>Repository: onMessage(.success(TurtlesimServiceResponse))
+
+    Repository->>ViewModel: onMessage(.success(()))
+    ViewModel->>ViewModel: uiState = .success, startMoveTurtle
+    ViewModel->>Screen: UI 更新
+```
 
 
 ## ROS Bridge と Foxglove Bridge の主な違い
