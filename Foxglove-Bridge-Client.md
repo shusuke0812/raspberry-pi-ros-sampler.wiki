@@ -2,6 +2,18 @@
 
 モバイルアプリからFoxglove Bridgeに接続し、ROSレイヤーと通信する方法についてまとめた資料
 
+## ROS Bridge と Foxglove Bridge の主な違い
+
+
+| 項目       | ROS Bridge            | Foxglove Bridge                                 |
+| -------- | --------------------- | ----------------------------------------------- |
+| ポート      | 9090                  | 8765                                            |
+| プロトコル    | rosbridge JSON        | Foxglove WebSocket (`foxglove.websocket.v1`)    |
+| トピック購読   | トピック名で直接 subscribe    | サーバーの `advertise` で channelId を取得してから subscribe |
+| トピック配信   | JSON テキスト             | Client Advertise → バイナリ Client Message Data     |
+| サービス呼び出し | JSON (`call_service`) | advertiseServices 受信後、バイナリ Service Call Request |
+| メッセージ形式  | テキスト JSON             | テキスト JSON + バイナリ                                |
+
 ## シーケンス
 
 ### Topic Subscribe
@@ -134,20 +146,6 @@ sequenceDiagram
     ViewModel->>ViewModel: uiState = .success, startMoveTurtle
     ViewModel->>Screen: UI 更新
 ```
-
-
-## ROS Bridge と Foxglove Bridge の主な違い
-
-
-| 項目       | ROS Bridge            | Foxglove Bridge                                 |
-| -------- | --------------------- | ----------------------------------------------- |
-| ポート      | 9090                  | 8765                                            |
-| プロトコル    | rosbridge JSON        | Foxglove WebSocket (`foxglove.websocket.v1`)    |
-| トピック購読   | トピック名で直接 subscribe    | サーバーの `advertise` で channelId を取得してから subscribe |
-| トピック配信   | JSON テキスト             | Client Advertise → バイナリ Client Message Data     |
-| サービス呼び出し | JSON (`call_service`) | advertiseServices 受信後、バイナリ Service Call Request |
-| メッセージ形式  | テキスト JSON             | テキスト JSON + バイナリ                                |
-
 
 
 ## 参考
