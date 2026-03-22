@@ -5,7 +5,7 @@
 ## シーケンス
 
 ### Topic Subscribe
-WebSocketで接続し、ROS2レイヤーからPublishされる/helloメッセージを購読して受信するまでの流れ
+WebSocketでBridgeに接続し、ROS2レイヤーからPublishされる/helloメッセージを購読して受信するまでの流れ
 
 ```bash
 ros2 topic pub /hello std_msgs/msg/String "data: 'Hello world'" -r 1
@@ -59,7 +59,7 @@ sequenceDiagram
 ```
 ### Call Service
 
-WebSocketで接続し、ROS2レイヤーにサービス（/spawn）をリクエストして結果を受信するまでの流れ
+WebSocketでBridgeに接続し、ROS2レイヤーにサービス（/spawn）をリクエストして結果を受信するまでの流れ
 
 ```bash
 ros2 service call /spawn turtlesim/srv/Spawn "{x: 2, y: 2, theta: 0.2, name: 'turtle2'}"
