@@ -16,11 +16,11 @@
 
 ## システム構成（簡易版）
 
-[Androidアプリ]
-   ↓ WebSocket（Foxglove Protocol）
-[Foxglove Bridge（ROS2ノード）]
-   ↓ DDS（RTPS）
-[ROS2ノード群]
+[Androidアプリ]  
+   ↓ WebSocket（Foxglove Protocol）  
+[Foxglove Bridge（ROS2ノード）]  
+   ↓ DDS（RTPS）  
+[ROS2ノード群]  
 
 ## シーケンス
 
