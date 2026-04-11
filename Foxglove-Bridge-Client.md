@@ -14,6 +14,14 @@
 | サービス呼び出し | JSON (`call_service`) | advertiseServices 受信後、バイナリ Service Call Request |
 | メッセージ形式  | テキスト JSON             | テキスト JSON + バイナリ                                |
 
+## システム構成（簡易版）
+
+[Androidアプリ]
+   ↓ WebSocket（Foxglove Protocol）
+[Foxglove Bridge（ROS2ノード）]
+   ↓ DDS（RTPS）
+[ROS2ノード群]
+
 ## シーケンス
 
 ### Topic Subscribe
