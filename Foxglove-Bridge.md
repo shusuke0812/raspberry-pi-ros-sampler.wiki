@@ -19,32 +19,37 @@ foxglove_bridge は **単一の ROS 2 ノード**（`FoxgloveBridge`）内で **
 
 ## 2. システム構成図
 
+foxglove_bridge は **rclcpp ノード**として動作する。トピック／サービス／パラメータのやり取りは **すべて RMW（ROS Middleware Interface）を経由**し、実装としては **DDS**（Fast DDS、Cyclone DDS 等、環境で選択された RMW 実装）上を他ノードと共有する。ブリッジがデータを「各 ROS ノードへ渡す」経路も、この **rclcpp → RMW → DDS** のスタックを通る。
+
 ```mermaid
-flowchart LR
-  subgraph ROS2["ROS 2 グラフ"]
-    N1[各種ノード]
-    T((トピック))
-    S[[サービス]]
-    P[/パラメータサーバ/]
-    N1 --> T
-    N1 --> S
-    N1 --> P
+flowchart TB
+  subgraph Client["クライアント（Foxglove 等）"]
+    FG[WebSocket クライアント]
   end
 
   subgraph Bridge["foxglove_bridge ノード"]
-    FB[FoxgloveBridge]
     WS[WebSocketServer SDK]
-    FB <--> WS
+    FB[FoxgloveBridge + rclcpp]
+    WS <--> FB
   end
 
-  subgraph Client["クライアント"]
-    FG[Foxglove アプリ等]
+  subgraph RMW["RMW レイヤ"]
+    RMWAPI[RMW API]
+    DDS[DDS 実装<br/>Fast DDS / Cyclone DDS 等]
+    RMWAPI <--> DDS
   end
 
-  T <--> FB
-  FB <--> S
-  FB <--> P
-  WS <-->|WSS/WS| FG
+  subgraph Others["その他の ROS 2 ノード"]
+    N1[ノード A]
+    N2[ノード B]
+    N3[…]
+  end
+
+  FG <-->|WSS/WS| WS
+  FB <-->|rclcpp| RMWAPI
+  DDS <-->|DDS ワイヤ| N1
+  DDS <-->|DDS ワイヤ| N2
+  DDS <-->|DDS ワイヤ| N3
 ```
 
 ASCII による簡略図:
@@ -56,17 +61,24 @@ ASCII による簡略図:
 └───────────────────────────┬─────────────────────────────┘
                             │
 ┌───────────────────────────▼─────────────────────────────┐
-│              foxglove_bridge (FoxgloveBridge)            │
+│              foxglove_bridge (FoxgloveBridge)              │
 │  ┌──────────────┐  ┌────────────────┐  ┌──────────────┐  │
-│  │ WebSocket    │  │ GenericSub/Pub│  │ Parameter    │  │
+│  │ WebSocket    │  │ GenericSub/Pub │  │ Parameter    │  │
 │  │ Server (SDK) │  │ + QoS 決定     │  │ Interface    │  │
 │  └──────────────┘  └────────────────┘  └──────────────┘  │
 └───────────────────────────┬─────────────────────────────┘
-                            │
+                            │ rcl / rclcpp
 ┌───────────────────────────▼─────────────────────────────┐
-│                   ROS 2 DDS / rclcpp                     │
-└─────────────────────────────────────────────────────────┘
+│  RMW（ROS Middleware Interface）                           │
+│         ↕ 実装として DDS（Fast DDS / Cyclone DDS 等）       │
+└───────────────────────────┬─────────────────────────────┘
+                            │ トピック・サービス・グラフ上の他ノード
+┌───────────────────────────▼─────────────────────────────┐
+│              その他の ROS 2 ノード（購読者・パブリッシャ等）    │
+└────────────────────────────────────────────────────────────┘
 ```
+
+パラメータ取得やサービス呼び出しも、ノードが **rclcpp のクライアント／グラフ API** を通す限り、同じプロセス群・DDS ドメイン上の **RMW スタック**に依存する。
 
 ## 3. データモデル定義（論理）
 
@@ -127,13 +139,15 @@ graph LR
   Dev[開発者]
   Op[運用者]
   Bridge[foxglove_bridge]
-  ROS[ROS 2 システム]
+  RMW[RMW / DDS]
+  ROS[他 ROS 2 ノード]
   FG[Foxglove クライアント]
 
   Dev -->|launch で起動| Bridge
   FG -->|接続・購読| Bridge
-  Bridge -->|トピック読取/Pub| ROS
-  Bridge -->|パラメータ・サービス| ROS
+  Bridge -->|rclcpp 経由| RMW
+  RMW <-->|DDS| ROS
+  Bridge -->|パラメータ・サービス| RMW
   Op -->|ホワイトリスト・TLS 設定| Bridge
 ```
 
@@ -145,15 +159,23 @@ graph LR
 sequenceDiagram
   participant C as クライアント
   participant W as WebSocketServer
-  participant R as ROS 2
+  participant FB as FoxgloveBridge rclcpp
+  participant RMW as RMW DDS
+  participant N as 他ノード
 
   C->>W: 接続
   W->>C: サーバー情報・チャネル一覧等（プロトコル準拠）
   C->>W: 購読チャネル指定
-  W->>R: GenericSubscription 作成
-  R-->>W: メッセージ
+  W->>FB: GenericSubscription 作成
+  FB->>RMW: 購読登録
+  RMW->>N: DDS 上でマッチした Publisher と接続
+  N-->>RMW: メッセージ配信
+  RMW-->>FB: 受信
+  FB-->>W: シリアライズ済みメッセージ
   W-->>C: バイナリ/JSON ペイロード
 ```
+
+クライアントから **client publish** でトピックへ出す場合も、`GenericPublisher` が **rclcpp → RMW → DDS** を経由して他ノードのサブスクライバへ届く。
 
 ## 7. API 設計（外部連携）
 
